@@ -4,13 +4,13 @@ raw/DITx/DITD/121613.nc,,DITD,1702,vel,bot,1239,AQD,,cm/s,cm/s,true,,,,yes,,2017
 raw/DITx/DITD/121616.nc,1122,DITD,1803,ctd,top,1122,SBE37SM,,,,,,,,yes,,2018-03-10,2019-01-03,position assigned by depth order
 raw/DITx/DITD/121616.nc,1218,DITD,1803,ctd,bot,1218,SBE37SM,,,,,,,,yes,,2018-03-10,2019-01-03,position assigned by depth order; up to 67% NaN in a variable
 raw/DITx/DITD/121615.nc,1145,DITD,1803,vel,top,1145,AQD,,cm/s,cm/s,true,,,,yes,,2018-03-10,2019-01-03,position assigned by depth order
-raw/DITx/DITD/121615.nc,1244,DITD,1803,vel,bot,1244,AQD,,cm/s,cm/s,true,,,,yes,,2018-03-10,2019-01-03,position assigned by depth order; up to 65% NaN in a variable
+raw/DITx/DITD/121615.nc,1244,DITD,1803,vel,bot,1244,AQD,,cm/s,cm/s,true,,,2018-06-22 08:20,yes,,2018-03-10,2019-01-03,position assigned by depth order; up to 65% NaN in a variable
 raw/DITx/DITD/121618.nc,,DITD,1901,ctd,bot,1219,SBE37SM,,,,,,,,yes,,2019-01-06,2020-03-17,
 raw/DITx/DITD/121617.nc,,DITD,1901,vel,bot,1221,AQD,,cm/s,cm/s,true,,,,yes,,2019-01-03,2020-03-12,
 raw/DITx/DITD/121620.nc,,DITD,2003,ctd,bot,1218,SBE37SM,,,,,,,,yes,,2020-03-18,2022-03-17,
 raw/DITx/DITD/121619.nc,,DITD,2003,vel,bot,1213,AQD,,cm/s,cm/s,true,,,,yes,,2020-03-18,2020-08-01,
 raw/DITx/DITD/121622.nc,,DITD,2211,ctd,bot,1205,SBE37SM,,,,,,,,yes,,2022-12-10,2024-01-19,
-raw/DITx/DITD/121621.nc,,DITD,2211,vel,bot,1204,AQD,,cm/s,cm/s,true,,,,yes,,2022-12-10,2024-01-20,
+raw/DITx/DITD/121621.nc,,DITD,2211,vel,bot,1204,AQD,,cm/s,cm/s,true,,,2024-01-19 23:20,yes,,2022-12-10,2024-01-20,
 raw/DITx/DITD/121624.nc,,DITD,2401,ctd,bot,1206,SBE37SM,,,,,,,,yes,,2024-01-21,2024-12-08,
 raw/DITx/DITD/121623.nc,,DITD,2401,vel,bot,1214,AQD,,m/s,m/s,true,,,,yes,,2024-01-21,2024-12-08,u/v look like m/s while speed is cm/s
 raw/DITx/DITN/121626.nc,77,DITN,1412,ctd,top,77,SBE37SM,,,,,,,,yes,,2014-12-12,2015-12-10,
