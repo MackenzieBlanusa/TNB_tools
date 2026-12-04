@@ -26,7 +26,32 @@ RENAME = {
     "sound speed used": "sound_speed_used",
     "analog 1": "analog1",
     "analog 2": "analog2",
+    # mooring D (names after the _0/_2 quality-level suffix is stripped)
+    "U": "u",
+    "V": "v",
+    "Mod": "speed",
+    "Dir": "dir",
+    "Theta": "theta",  # potential temperature only; kept distinct from in-situ temp
+    "Temperature": "temp",  # Seaguard's own temperature sensor
+    "Conductivity": "con",
+    "Pressure": "pres",
+    "Depth": "depth",
+    "Heading": "heading",
+    "Pitch": "pitch",
+    "Roll": "roll",
+    "TiltX": "tilt_x",
+    "TiltY": "tilt_y",
+    "AbsTilt": "tilt",
+    "MaxTilt": "tilt_max",
+    "Oxygen": "oxygen",
+    "Turbidity": "turbidity",
 }
+
+# Raw variables left out of L1 entirely.
+# Density-type variables are recomputed with TEOS-10 when needed rather than trusted from the raw files:
+# Sigma: the D files don't say whether it is sigma-t or sigma-theta.
+# Density: in some D files (2017 SBE37) it is really a sigma (~28), in others in-situ density (~1032).
+DROP = ("Sigma", "Density")
 
 # Standard names with the units and long_name every L1 file will carry.
 STANDARD_VARS = {
@@ -60,6 +85,11 @@ STANDARD_VARS = {
     "sound_speed_used": ("m s-1", "Sound speed used by instrument"),
     "analog1": ("counts", "Analog input 1"),
     "analog2": ("counts", "Analog input 2"),
+    "tilt_x": ("degree", "Instrument tilt about x axis"),
+    "tilt_y": ("degree", "Instrument tilt about y axis"),
+    "tilt_max": ("degree", "Maximum tilt within sampling interval"),
+    "oxygen": ("ml l-1", "Dissolved oxygen (units unconfirmed)"),
+    "turbidity": ("NTU", "Turbidity (units unconfirmed)"),
 }
 
 # Velocity components that must end up in cm/s.
@@ -67,14 +97,17 @@ VELOCITY_VARS = ("u", "v", "w")
 
 # Instrument types used in file names and the catalog.
 INSTRUMENT_TYPES = {
-    "ctd": "Conductivity-temperature-pressure recorder (e.g. SBE37)",
-    "temp": "Temperature logger (e.g. SBE56)",
-    "vel": "Acoustic point current meter (Nortek Aquadopp)",
-    "rcm": "Rotor current meter (Aanderaa RCM9); u, v computed from speed and direction",
+    "ctd": "Conductivity-temperature-pressure recorder (e.g. SBE37, SBE16)",
+    "temp": "Temperature logger (e.g. SBE56, SBE39)",
+    "vel": "Acoustic point current meter (Nortek Aquadopp, Aanderaa Seaguard)",
+    "rcm": "Rotor current meter (Aanderaa RCM9, RCM7); u, v computed from speed and direction if absent",
 }
 
 # Instrument model (as in the raw files' description attribute) -> L1 type code.
-MODEL_TYPE = {"SBE37SM": "ctd", "SBE56": "temp", "AQD": "vel", "RCM9": "rcm"}
+MODEL_TYPE = {
+    "SBE37SM": "ctd", "SBE56": "temp", "AQD": "vel", "RCM9": "rcm",
+    "SEAGUARD": "vel", "RCM7": "rcm", "SBE16": "ctd", "SBE39": "temp",
+}
 
 # Legacy file-name type codes -> L1 type code.
 # Legacy 'speed' files are rotor current meters (speed + dir only).

@@ -14,6 +14,7 @@ Everything that is specific to one file lives in one row of manifest.csv, not in
     serial          instrument serial number (blank if unknown)
     uv_units        units u/v are actually in: cm/s or m/s
     w_units         units w is actually in: cm/s or m/s
+    con_units       units conductivity is actually in: S/m (default, blank) or mS/cm
     dir_reference   true | magnetic   (direction convention in the raw file)
     declination     degrees east, only used when dir_reference = magnetic
     trim_start      optional ISO time; drop data before (deployment/settling)
@@ -26,6 +27,7 @@ Deployment-wide facts (lat, lon) come from metadata/deployments.csv, joined on m
 from __future__ import annotations
 
 import datetime as _dt
+import re
 import warnings
 from pathlib import Path
 
@@ -60,6 +62,35 @@ def _blank(x) -> bool:
     return x is None or (isinstance(x, float) and np.isnan(x)) or str(x).strip() == ""
 
 
+LEVEL_SUFFIX = re.compile(r"^(?P<base>.+)_(?P<level>\d)$")
+
+
+def pick_quality_levels(ds: xr.Dataset) -> tuple[xr.Dataset, dict]:
+    """Keep the highest processing level of each variable and strip the level suffix.
+
+    Some raw files (e.g. mooring D) store several levels of the same quantity, named
+    <base>_<level>: T_0 = raw data, T_2 = after the CTD quality check. For each base name the
+    highest level is kept and renamed to <base>; lower levels are dropped. Variables without a
+    suffix (e.g. Conductivity, TiltX) are left alone. Returns the dataset and {base: level}.
+    """
+    best = {}  # base -> (level, variable name)
+    for name in ds.data_vars:
+        m = LEVEL_SUFFIX.match(name)
+        if m:
+            base, level = m["base"], int(m["level"])
+            if base not in best or level > best[base][0]:
+                best[base] = (level, name)
+    if not best:
+        return ds, {}
+    keep = {name for _, name in best.values()}
+    lower = [n for n in ds.data_vars if LEVEL_SUFFIX.match(n) and n not in keep]
+    clash = [base for base in best if base in ds.variables]
+    if clash:
+        raise ValueError(f"both suffixed and unsuffixed versions of {clash}; can't pick a level")
+    ds = ds.drop_vars(lower).rename({name: base for base, (_, name) in best.items()})
+    return ds, {base: level for base, (level, _) in best.items()}
+
+
 def standardize(ds: xr.Dataset, meta: dict) -> xr.Dataset:
     """Return a standardized copy of one instrument's dataset. `meta` is one manifest row."""
     ds = ds.copy()
@@ -68,6 +99,20 @@ def standardize(ds: xr.Dataset, meta: dict) -> xr.Dataset:
     # 1. one instrument out of a multi-depth raw file, then names
     if "DateTime" in ds.variables:
         ds = ds.rename({"DateTime": "time"})
+    # mooring D files: a length-1 string `depth` dimension (depth label); nominal_depth comes from the manifest
+    if "depth" in ds.dims and ds.sizes["depth"] == 1 and ds["depth"].dtype.kind in "USO":
+        ds = ds.isel(depth=0).drop_vars("depth")
+    ds, levels = pick_quality_levels(ds)
+    dropped = [k for k in C.DROP if k in ds.variables]
+    if dropped:
+        ds = ds.drop_vars(dropped)
+        history.append(f"left out {dropped} (see conventions.DROP)")
+    levels = {C.RENAME.get(b, b): lv for b, lv in levels.items() if b not in dropped}  # standard names
+    if levels:
+        by_level = {}
+        for name, lv in sorted(levels.items()):
+            by_level.setdefault(lv, []).append(name)
+        history.append("quality levels used: " + "; ".join(f"{', '.join(n)} level {lv}" for lv, n in sorted(by_level.items(), reverse=True)))
     if "z" in ds.dims:
         rz = meta.get("raw_z")
         if _blank(rz):
@@ -104,6 +149,11 @@ def standardize(ds: xr.Dataset, meta: dict) -> xr.Dataset:
                 if n in ds:
                     ds[n] = ds[n] * 100.0
             history.append(f"{'/'.join(names)} converted m/s -> cm/s")
+
+    # 4b. conductivity units -> S/m
+    if "con" in ds and str(meta.get("con_units") or "S/m").strip() == "mS/cm":
+        ds["con"] = ds["con"] / 10.0
+        history.append("con converted mS/cm -> S/m")
 
     # 5. direction to true north, and u/v for speed+dir-only current meters
     if "dir" in ds and str(meta.get("dir_reference", "true")).strip() == "magnetic":
@@ -168,6 +218,8 @@ def standardize(ds: xr.Dataset, meta: dict) -> xr.Dataset:
         "history": f"{_dt.date.today()}: " + ("; ".join(history) or "renamed only")
         + ("" if _blank(meta.get("notes")) else f". Notes: {meta['notes']}"),
     }
+    if levels:  # e.g. "temp: 2, sal: 2, theta: 0, pres: 0"
+        ds.attrs["quality_levels"] = ", ".join(f"{n}: {lv}" for n, lv in sorted(levels.items()))
     return ds
 
 
